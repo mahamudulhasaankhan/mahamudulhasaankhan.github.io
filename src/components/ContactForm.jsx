@@ -4,15 +4,21 @@ import { Send, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react'
 export default function ContactForm() {
   const [form, setForm] = useState({ name: '', email: '', message: '' })
   const [status, setStatus] = useState('idle') // 'idle' | 'sending' | 'sent' | 'error'
+  const [errorMsg, setErrorMsg] = useState('')
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     if (!form.name.trim() || !form.email.trim() || !form.message.trim()) return
 
     setStatus('sending')
+    setErrorMsg('')
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), 10000)
+
     try {
       const res = await fetch('https://formsubmit.co/ajax/contact@mahamudul.me', {
         method: 'POST',
+        signal: controller.signal,
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json'
@@ -24,14 +30,19 @@ export default function ContactForm() {
           _subject: `Portfolio Inquiry from ${form.name} (mahamudul.me)`
         })
       })
-      if (res.ok) {
+      clearTimeout(timeoutId)
+      const data = await res.json().catch(() => ({}))
+      if (res.ok && (data.success === 'true' || data.success === true || !data.message)) {
         setStatus('sent')
         setForm({ name: '', email: '', message: '' })
       } else {
         setStatus('error')
+        setErrorMsg(data.message || 'Form endpoint needs activation or returned an error.')
       }
-    } catch {
+    } catch (err) {
+      clearTimeout(timeoutId)
       setStatus('error')
+      setErrorMsg(err.name === 'AbortError' ? 'Request timed out (10s). Adblocker or network may be blocking FormSubmit.' : 'Network/adblocker blocked delivery.')
     }
   }
 
@@ -99,9 +110,15 @@ export default function ContactForm() {
         )}
 
         {status === 'error' && (
-          <div className="flex items-center gap-2 text-xs mono text-rose-400">
+          <div className="flex flex-wrap items-center gap-2 text-xs mono text-rose-400">
             <AlertCircle className="w-4 h-4 flex-shrink-0" />
-            <span>Delivery blocked. Please email contact@mahamudul.me directly.</span>
+            <span>{errorMsg || 'Delivery blocked.'}</span>
+            <a
+              href={`mailto:contact@mahamudul.me?subject=${encodeURIComponent(`Portfolio Inquiry from ${form.name || 'Visitor'}`)}&body=${encodeURIComponent(form.message || '')}`}
+              className="underline text-[#d4ff3f] hover:text-white"
+            >
+              Send via Mail App ↗
+            </a>
           </div>
         )}
       </div>
