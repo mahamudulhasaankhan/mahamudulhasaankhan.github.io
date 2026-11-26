@@ -18,7 +18,8 @@ const COMMAND_ITEMS = [
   { id: 'tool-superlogout', group: 'NOC Toolbox (10 Engines)', label: 'Emergency Session Kill & Cache Purge', keywords: 'logout kill switch cache purge', type: 'tool', target: 'superlogout' },
   { id: 'tool-subnet', group: 'NOC Toolbox (10 Engines)', label: 'IPv4 CIDR Subnet Calculator', keywords: 'subnet cidr ipv4 mask host', type: 'tool', target: 'subnet' },
   { id: 'tool-breach', group: 'NOC Toolbox (10 Engines)', label: 'Zero-Leak Privacy & Breach Audit', keywords: 'breach privacy password audit', type: 'tool', target: 'breach' },
-  { id: 'tool-bandwidth', group: 'NOC Toolbox (10 Engines)', label: 'Wire Transfer & Link Saturation Calc', keywords: 'bandwidth throughput mtu 10g 100g', type: 'tool', target: 'bandwidth' },
+  { id: 'tool-bandwidth', group: 'NOC Toolbox (11 Engines)', label: 'Wire Transfer & Link Saturation Calc', keywords: 'bandwidth throughput mtu 10g 100g', type: 'tool', target: 'bandwidth' },
+  { id: 'tool-config', group: 'NOC Toolbox (11 Engines)', label: 'Multi-Vendor Router Config Generator', keywords: 'config junos cisco mikrotik bgp vlan bfd', type: 'tool', target: 'config' },
 
   { id: 'act-junos', group: 'Quick Actions', label: 'Export Junos Resume (.CONF)', keywords: 'resume cv download junos conf', type: 'action', target: 'download_junos' },
   { id: 'act-email', group: 'Quick Actions', label: 'Copy Email (proxy@mahamudul.me)', keywords: 'email mail copy contact', type: 'action', target: 'copy_email' }

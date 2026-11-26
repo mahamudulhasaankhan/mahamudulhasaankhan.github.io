@@ -35,6 +35,8 @@ import {
   Cpu,
   Layers
 } from 'lucide-react'
+import ConfigGenerator from './tools/ConfigGenerator'
+import { calculateIpv6Subnet } from '../utils/networkMath'
 
 export default function NetworkToolbox({ isStandalone = false, onBack, initialTab = 'dns' }) {
   const [activeTab, setActiveTab] = useState(() => {
@@ -509,9 +511,13 @@ export default function NetworkToolbox({ isStandalone = false, onBack, initialTa
     }, 500)
   }
 
-  // --- 3. SUBNET / CIDR CALCULATOR STATE ---
+  // --- 3. SUBNET / CIDR CALCULATOR STATE (Dual-Stack IPv4 + IPv6) ---
+  const [ipMode, setIpMode] = useState('ipv4')
   const [ipInput, setIpInput] = useState('192.168.10.1')
   const [prefixInput, setPrefixInput] = useState(24)
+  const [ipv6Input, setIpv6Input] = useState('2406:d000:1a::1')
+  const [ipv6Prefix, setIpv6Prefix] = useState(48)
+  const ipv6Info = calculateIpv6Subnet(ipv6Input, ipv6Prefix)
 
   const calculateSubnet = () => {
     const parts = ipInput.split('.').map(Number)
@@ -737,13 +743,23 @@ export default function NetworkToolbox({ isStandalone = false, onBack, initialTa
         const upstreams = neighbours.filter(n => n.type === 'left').length
         const downstreams = neighbours.filter(n => n.type === 'right').length
 
+        let rpkiStatus = null
+        if (prefixes[0]) {
+          const rpkiRes = await fetch(
+            `https://stat.ripe.net/data/rpki-validation/data.json?resource=AS${asnNum}&prefix=${encodeURIComponent(prefixes[0])}`
+          ).then(r => r.json()).catch(() => null)
+          rpkiStatus = rpkiRes?.data?.status || null
+        }
+
         setRipeStats({
           asn: `AS${asnNum}`,
           prefixCount: prefixes.length,
           samplePrefixes: prefixes.slice(0, 8),
           upstreams,
           downstreams,
-          totalPeers: neighbours.length
+          totalPeers: neighbours.length,
+          rpkiStatus,
+          rpkiPrefix: prefixes[0] || null
         })
       }
     } catch (err) {
@@ -1036,9 +1052,10 @@ export default function NetworkToolbox({ isStandalone = false, onBack, initialTa
             <option value="otdr">05 // Optical OTDR Trace & Fault Locator</option>
             <option value="mac">06 // MAC OUI Hardware Vendor</option>
             <option value="superlogout">07 // Emergency Session Kill Switch</option>
-            <option value="subnet">08 // IPv4 CIDR Subnet Calculator</option>
-            <option value="breach">09 // Zero-Leak Privacy & Breach Audit</option>
-            <option value="bandwidth">10 // Wire Transfer & Link Saturation</option>
+            <option value="subnet">08 // IPv4 &amp; IPv6 CIDR Subnet</option>
+            <option value="breach">09 // Zero-Leak Privacy &amp; Breach Audit</option>
+            <option value="bandwidth">10 // Wire Transfer &amp; Link Saturation</option>
+            <option value="config">11 // Multi-Vendor Config Generator</option>
           </select>
         </div>
 
@@ -1171,6 +1188,18 @@ export default function NetworkToolbox({ isStandalone = false, onBack, initialTa
           >
             <Zap className="w-3.5 h-3.5" />
             <span>Bandwidth</span>
+          </button>
+
+          <button
+            onClick={() => handleTabSwitch('config')}
+            className={`px-3 py-1.5 rounded text-xs mono uppercase transition-all flex items-center gap-1.5 whitespace-nowrap ${
+              activeTab === 'config' 
+                ? 'bg-[#d4ff3f] text-[#08080a] font-bold shadow-[0_0_12px_rgba(212,255,63,0.3)]' 
+                : 'text-[#888898] hover:text-white'
+            }`}
+          >
+            <Terminal className="w-3.5 h-3.5" />
+            <span>Config Gen</span>
           </button>
         </div>
       </div>
@@ -1607,79 +1636,161 @@ export default function NetworkToolbox({ isStandalone = false, onBack, initialTa
         </div>
       )}
 
-      {/* FEATURE 3: SUBNET / CIDR CALCULATOR */}
+      {/* FEATURE 3: SUBNET / CIDR CALCULATOR (DUAL-STACK IPv4 + IPv6) */}
       {activeTab === 'subnet' && (
         <div className="p-6 md:p-8 rounded-xl bg-[#0c0c12] border border-[#21212c] space-y-6">
-          <div className="flex items-center gap-3">
-            <span className="p-2 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
-              <Calculator className="w-5 h-5" />
-            </span>
-            <div>
-              <h3 className="text-lg font-bold text-white">IPv4 Subnet & CIDR Precision Calculator</h3>
-              <p className="text-xs text-[#8f8f9e] mono">100% offline client-side bitwise calculation for network engineers.</p>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <span className="p-2 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+                <Calculator className="w-5 h-5" />
+              </span>
+              <div>
+                <h3 className="text-lg font-bold text-white">Dual-Stack IPv4 &amp; IPv6 CIDR Calculator</h3>
+                <p className="text-xs text-[#8f8f9e] mono">100% offline client-side bitwise calculation for network engineers.</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1 p-1 rounded-lg bg-[#09090d] border border-[#1f1f2c] self-start sm:self-auto">
+              {[
+                { id: 'ipv4', label: 'IPv4 CIDR' },
+                { id: 'ipv6', label: 'IPv6 Prefix' }
+              ].map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setIpMode(m.id)}
+                  className={`px-3 py-1.5 rounded text-xs mono transition-all ${
+                    ipMode === m.id
+                      ? 'bg-[#d4ff3f] text-[#08080a] font-bold'
+                      : 'text-[#88889a] hover:text-white'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
             </div>
           </div>
 
-          <div className="grid sm:grid-cols-3 gap-4">
-            <div className="sm:col-span-2 space-y-1.5">
-              <label className="text-xs mono text-[#9595a5]">IP Address</label>
-              <input 
-                type="text"
-                value={ipInput}
-                onChange={(e) => setIpInput(e.target.value)}
-                placeholder="e.g. 192.168.1.1"
-                className="w-full px-4 py-2.5 bg-[#13131c] border border-[#262634] rounded text-sm text-white placeholder-[#555566] focus:border-[#d4ff3f] outline-none mono"
-              />
-            </div>
+          {ipMode === 'ipv4' ? (
+            <>
+              <div className="grid sm:grid-cols-3 gap-4">
+                <div className="sm:col-span-2 space-y-1.5">
+                  <label className="text-xs mono text-[#9595a5]">IPv4 Address</label>
+                  <input 
+                    type="text"
+                    value={ipInput}
+                    onChange={(e) => setIpInput(e.target.value)}
+                    placeholder="e.g. 192.168.1.1"
+                    className="w-full px-4 py-2.5 bg-[#13131c] border border-[#262634] rounded text-sm text-white placeholder-[#555566] focus:border-[#d4ff3f] outline-none mono"
+                  />
+                </div>
 
-            <div className="space-y-1.5">
-              <label className="text-xs mono text-[#9595a5]">CIDR Prefix (/{prefixInput})</label>
-              <select 
-                value={prefixInput}
-                onChange={(e) => setPrefixInput(Number(e.target.value))}
-                className="w-full px-4 py-2.5 bg-[#13131c] border border-[#262634] rounded text-sm text-white focus:border-[#d4ff3f] outline-none mono"
-              >
-                {Array.from({ length: 25 }, (_, i) => i + 8).map(p => (
-                  <option key={p} value={p}>/{p} ({Math.pow(2, 32 - p) - (p >= 31 ? 0 : 2)} Hosts)</option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {subnetInfo && (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 pt-4 border-t border-[#1c1c24]">
-              <div className="p-3.5 rounded bg-[#101018] border border-[#22222e]">
-                <div className="text-[10px] mono uppercase text-[#737382]">Network ID</div>
-                <div className="text-sm font-bold mono text-[#d4ff3f] mt-1">{subnetInfo.netAddress}/{subnetInfo.prefix}</div>
-              </div>
-
-              <div className="p-3.5 rounded bg-[#101018] border border-[#22222e]">
-                <div className="text-[10px] mono uppercase text-[#737382]">Subnet Mask</div>
-                <div className="text-sm font-bold mono text-white mt-1">{subnetInfo.netMask}</div>
-              </div>
-
-              <div className="p-3.5 rounded bg-[#101018] border border-[#22222e]">
-                <div className="text-[10px] mono uppercase text-[#737382]">Broadcast Address</div>
-                <div className="text-sm font-bold mono text-rose-400 mt-1">{subnetInfo.broadcast}</div>
-              </div>
-
-              <div className="p-3.5 rounded bg-[#101018] border border-[#22222e]">
-                <div className="text-[10px] mono uppercase text-[#737382]">Usable Host Capacity</div>
-                <div className="text-sm font-bold mono text-[#00f0ff] mt-1">{subnetInfo.usableIps.toLocaleString()} Hosts</div>
-              </div>
-
-              <div className="p-3.5 rounded bg-[#101018] border border-[#22222e] col-span-2">
-                <div className="text-[10px] mono uppercase text-[#737382]">Usable Host Range</div>
-                <div className="text-xs font-bold mono text-white mt-1">
-                  {subnetInfo.firstUsable} — {subnetInfo.lastUsable}
+                <div className="space-y-1.5">
+                  <label className="text-xs mono text-[#9595a5]">CIDR Prefix (/{prefixInput})</label>
+                  <select 
+                    value={prefixInput}
+                    onChange={(e) => setPrefixInput(Number(e.target.value))}
+                    className="w-full px-4 py-2.5 bg-[#13131c] border border-[#262634] rounded text-sm text-white focus:border-[#d4ff3f] outline-none mono"
+                  >
+                    {Array.from({ length: 25 }, (_, i) => i + 8).map(p => (
+                      <option key={p} value={p}>/{p} ({Math.pow(2, 32 - p) - (p >= 31 ? 0 : 2)} Hosts)</option>
+                    ))}
+                  </select>
                 </div>
               </div>
 
-              <div className="p-3.5 rounded bg-[#101018] border border-[#22222e] col-span-2">
-                <div className="text-[10px] mono uppercase text-[#737382]">Wildcard Mask</div>
-                <div className="text-xs font-bold mono text-[#a5a5b5] mt-1">{subnetInfo.wildcard}</div>
+              {subnetInfo && (
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 pt-4 border-t border-[#1c1c24]">
+                  <div className="p-3.5 rounded bg-[#101018] border border-[#22222e]">
+                    <div className="text-[10px] mono uppercase text-[#737382]">Network ID</div>
+                    <div className="text-sm font-bold mono text-[#d4ff3f] mt-1">{subnetInfo.netAddress}/{subnetInfo.prefix}</div>
+                  </div>
+
+                  <div className="p-3.5 rounded bg-[#101018] border border-[#22222e]">
+                    <div className="text-[10px] mono uppercase text-[#737382]">Subnet Mask</div>
+                    <div className="text-sm font-bold mono text-white mt-1">{subnetInfo.netMask}</div>
+                  </div>
+
+                  <div className="p-3.5 rounded bg-[#101018] border border-[#22222e]">
+                    <div className="text-[10px] mono uppercase text-[#737382]">Broadcast Address</div>
+                    <div className="text-sm font-bold mono text-rose-400 mt-1">{subnetInfo.broadcast}</div>
+                  </div>
+
+                  <div className="p-3.5 rounded bg-[#101018] border border-[#22222e]">
+                    <div className="text-[10px] mono uppercase text-[#737382]">Usable Host Capacity</div>
+                    <div className="text-sm font-bold mono text-[#00f0ff] mt-1">{subnetInfo.usableIps.toLocaleString()} Hosts</div>
+                  </div>
+
+                  <div className="p-3.5 rounded bg-[#101018] border border-[#22222e] col-span-2">
+                    <div className="text-[10px] mono uppercase text-[#737382]">Usable Host Range</div>
+                    <div className="text-xs font-bold mono text-white mt-1">
+                      {subnetInfo.firstUsable} — {subnetInfo.lastUsable}
+                    </div>
+                  </div>
+
+                  <div className="p-3.5 rounded bg-[#101018] border border-[#22222e] col-span-2">
+                    <div className="text-[10px] mono uppercase text-[#737382]">Wildcard Mask</div>
+                    <div className="text-xs font-bold mono text-[#a5a5b5] mt-1">{subnetInfo.wildcard}</div>
+                  </div>
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <div className="grid sm:grid-cols-3 gap-4">
+                <div className="sm:col-span-2 space-y-1.5">
+                  <label className="text-xs mono text-[#9595a5]">IPv6 Address</label>
+                  <input 
+                    type="text"
+                    value={ipv6Input}
+                    onChange={(e) => setIpv6Input(e.target.value)}
+                    placeholder="e.g. 2406:d000:1a::1"
+                    className="w-full px-4 py-2.5 bg-[#13131c] border border-[#262634] rounded text-sm text-white placeholder-[#555566] focus:border-[#d4ff3f] outline-none mono"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs mono text-[#9595a5]">Prefix Length (/{ipv6Prefix})</label>
+                  <select 
+                    value={ipv6Prefix}
+                    onChange={(e) => setIpv6Prefix(Number(e.target.value))}
+                    className="w-full px-4 py-2.5 bg-[#13131c] border border-[#262634] rounded text-sm text-white focus:border-[#d4ff3f] outline-none mono"
+                  >
+                    {[32, 36, 40, 44, 48, 52, 56, 60, 64, 96, 112, 120, 126, 127, 128].map(p => (
+                      <option key={p} value={p}>/{p}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
-            </div>
+
+              {ipv6Info ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-4 border-t border-[#1c1c24]">
+                  <div className="p-3.5 rounded bg-[#101018] border border-[#22222e]">
+                    <div className="text-[10px] mono uppercase text-[#737382]">IPv6 Network Prefix</div>
+                    <div className="text-xs sm:text-sm font-bold mono text-[#d4ff3f] mt-1 break-all">{ipv6Info.network}/{ipv6Info.prefix}</div>
+                  </div>
+
+                  <div className="p-3.5 rounded bg-[#101018] border border-[#22222e]">
+                    <div className="text-[10px] mono uppercase text-[#737382]">Total /64 LAN Subnets</div>
+                    <div className="text-sm font-bold mono text-[#00f0ff] mt-1">{ipv6Info.slash64Count}</div>
+                  </div>
+
+                  <div className="p-3.5 rounded bg-[#101018] border border-[#22222e]">
+                    <div className="text-[10px] mono uppercase text-[#737382]">Range Start (Expanded)</div>
+                    <div className="text-xs font-bold mono text-white mt-1 break-all">{ipv6Info.rangeStart}</div>
+                  </div>
+
+                  <div className="p-3.5 rounded bg-[#101018] border border-[#22222e]">
+                    <div className="text-[10px] mono uppercase text-[#737382]">Range End (Expanded)</div>
+                    <div className="text-xs font-bold mono text-white mt-1 break-all">{ipv6Info.rangeEnd}</div>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-3 rounded bg-rose-950/20 border border-rose-500/30 text-rose-300 text-xs mono">
+                  Invalid IPv6 address format. Example: 2406:d000:1a::1
+                </div>
+              )}
+            </>
           )}
         </div>
       )}
@@ -2117,9 +2228,22 @@ export default function NetworkToolbox({ isStandalone = false, onBack, initialTa
               {ripeStats && (
                 <div className="p-4 rounded-lg bg-[#09090e] border border-[#1f1f2d] space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs mono">
-                    <span className="text-[#d4ff3f] font-bold">
-                      RIPESTAT LIVE LOOKING GLASS ({ripeStats.asn})
-                    </span>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-[#d4ff3f] font-bold">
+                        RIPESTAT LIVE LOOKING GLASS ({ripeStats.asn})
+                      </span>
+                      {ripeStats.rpkiStatus && (
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase border ${
+                          ripeStats.rpkiStatus === 'valid'
+                            ? 'bg-emerald-950/60 text-emerald-300 border-emerald-500/40'
+                            : ripeStats.rpkiStatus === 'invalid'
+                              ? 'bg-rose-950/60 text-rose-300 border-rose-500/40'
+                              : 'bg-amber-950/60 text-amber-300 border-amber-500/40'
+                        }`}>
+                          RPKI ROA: {ripeStats.rpkiStatus}
+                        </span>
+                      )}
+                    </div>
                     <span className="text-[#8e8ea4]">
                       Announced Prefixes: <strong className="text-white">{ripeStats.prefixCount}</strong> · Upstreams: <strong className="text-[#00f0ff]">{ripeStats.upstreams}</strong> · Downstreams: <strong className="text-[#d4ff3f]">{ripeStats.downstreams}</strong>
                     </span>
@@ -2319,6 +2443,9 @@ export default function NetworkToolbox({ isStandalone = false, onBack, initialTa
           )}
         </div>
       )}
+
+      {/* FEATURE 11: MULTI-VENDOR ROUTER CONFIG GENERATOR */}
+      {activeTab === 'config' && <ConfigGenerator />}
 
       {/* FEATURE 10: INTERACTIVE OPTICAL TIME-DOMAIN REFLECTOMETER (OTDR) SIMULATOR */}
       {activeTab === 'otdr' && (

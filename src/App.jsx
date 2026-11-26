@@ -1487,9 +1487,9 @@ round-trip min/avg/max/stddev = 0.584/0.603/0.628/0.017 ms`
                 {
                   id: 'subnet',
                   num: '07',
-                  title: 'IPv4 CIDR Subnet Calculator',
-                  desc: 'Carrier-grade network partition engine calculating usable host ranges, broadcast addresses, wildcard bits, and CIDR masks.',
-                  tag: 'RFC 1918 / CIDR'
+                  title: 'IPv4 & IPv6 Dual-Stack CIDR Calc',
+                  desc: 'Carrier-grade IPv4 and IPv6 network partition engine calculating usable host ranges, broadcast addresses, /64 counts, and CIDR masks.',
+                  tag: 'RFC 1918 / IPv6'
                 },
                 {
                   id: 'breach',
@@ -1511,6 +1511,13 @@ round-trip min/avg/max/stddev = 0.584/0.603/0.628/0.017 ms`
                   title: 'Optical OTDR Trace & Fault Locator',
                   desc: 'Interactive Rayleigh backscattering trace simulator and Fresnel reflection spikes detecting optical fiber cuts and splice drops at exact kilometer offsets.',
                   tag: 'OTDR / Rayleigh'
+                },
+                {
+                  id: 'config',
+                  num: '11',
+                  title: 'Multi-Vendor Router Config Generator',
+                  desc: 'Generate copy-ready eBGP, VLAN tagging, and BFD configurations for Juniper Junos, Cisco IOS-XE, and MikroTik RouterOS v7.',
+                  tag: 'Junos / Cisco / MikroTik'
                 }
               ].map(t => (
                 <div 
