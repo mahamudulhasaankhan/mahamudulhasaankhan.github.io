@@ -40,7 +40,6 @@ import NocWarRoom from './components/NocWarRoom'
 import CyberIntroLoader from './components/CyberIntroLoader'
 import CommandPalette from './components/CommandPalette'
 import TopologyModal from './components/TopologyModal'
-import ContactForm from './components/ContactForm'
 import EngineeringNotes from './components/EngineeringNotes'
 import BgpFailoverLab from './components/BgpFailoverLab'
 import { playKeyClick, playLaserPulse, playTelemetryBeep } from './utils/audio'
@@ -1638,8 +1637,6 @@ round-trip min/avg/max/stddev = 0.584/0.603/0.628/0.017 ms`
                   <span>PRINT / PDF CV</span>
                 </button>
               </div>
-
-              <ContactForm />
 
               <div className="border-t border-[#1e1e28] pt-6 flex flex-wrap justify-between items-center gap-4 text-xs mono text-[#7c7c8c]">
                 <span>Dhaka, Bangladesh · On-site / Hybrid</span>
