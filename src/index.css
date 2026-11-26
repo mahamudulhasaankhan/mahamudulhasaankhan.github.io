@@ -51,3 +51,20 @@ html {
 .glow-packet {
   animation: pulseGlow 2s infinite ease-in-out;
 }
+
+@media print {
+  header,
+  footer,
+  nav,
+  canvas,
+  #terminal,
+  #tools {
+    display: none !important;
+  }
+
+  body,
+  main {
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
+}

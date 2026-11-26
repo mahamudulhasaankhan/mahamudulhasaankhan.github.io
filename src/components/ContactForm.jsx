@@ -1,0 +1,110 @@
+import React, { useState } from 'react'
+import { Send, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react'
+
+export default function ContactForm() {
+  const [form, setForm] = useState({ name: '', email: '', message: '' })
+  const [status, setStatus] = useState('idle') // 'idle' | 'sending' | 'sent' | 'error'
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    if (!form.name.trim() || !form.email.trim() || !form.message.trim()) return
+
+    setStatus('sending')
+    try {
+      const res = await fetch('https://formsubmit.co/ajax/proxy@mahamudul.me', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json'
+        },
+        body: JSON.stringify({
+          name: form.name,
+          email: form.email,
+          message: form.message,
+          _subject: `Portfolio Inquiry from ${form.name} (mahamudul.me)`
+        })
+      })
+      if (res.ok) {
+        setStatus('sent')
+        setForm({ name: '', email: '', message: '' })
+      } else {
+        setStatus('error')
+      }
+    } catch {
+      setStatus('error')
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="pt-4 border-t border-[#1e1e28] space-y-4">
+      <div className="flex items-center justify-between">
+        <span className="text-xs mono uppercase tracking-widest text-[#d4ff3f] font-semibold">
+          Direct Dispatch // Instant Message
+        </span>
+        <span className="text-[10px] mono text-[#7c7c8e]">NO MAIL APP REQUIRED</span>
+      </div>
+
+      <div className="grid sm:grid-cols-2 gap-3">
+        <input
+          type="text"
+          required
+          value={form.name}
+          onChange={(e) => setForm({ ...form, name: e.target.value })}
+          placeholder="Your Name / Organization"
+          className="w-full px-4 py-3 rounded-lg bg-[#09090d] border border-[#242430] text-sm text-white placeholder-[#666678] focus:outline-none focus:border-[#d4ff3f] transition-colors"
+        />
+        <input
+          type="email"
+          required
+          value={form.email}
+          onChange={(e) => setForm({ ...form, email: e.target.value })}
+          placeholder="Your Email Address"
+          className="w-full px-4 py-3 rounded-lg bg-[#09090d] border border-[#242430] text-sm text-white placeholder-[#666678] focus:outline-none focus:border-[#d4ff3f] transition-colors"
+        />
+      </div>
+
+      <textarea
+        rows={3}
+        required
+        value={form.message}
+        onChange={(e) => setForm({ ...form, message: e.target.value })}
+        placeholder="Describe your network architecture, peering, or engineering inquiry..."
+        className="w-full px-4 py-3 rounded-lg bg-[#09090d] border border-[#242430] text-sm text-white placeholder-[#666678] focus:outline-none focus:border-[#d4ff3f] transition-colors resize-none"
+      />
+
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <button
+          type="submit"
+          disabled={status === 'sending'}
+          className="w-full sm:w-auto justify-center px-6 py-3 rounded-lg bg-[#00f0ff] text-[#08080a] font-bold mono text-xs hover:bg-[#33f3ff] transition-all flex items-center gap-2 disabled:opacity-60"
+        >
+          {status === 'sending' ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin" />
+              <span>TRANSMITTING PACKET...</span>
+            </>
+          ) : (
+            <>
+              <Send className="w-4 h-4" />
+              <span>SEND DIRECT MESSAGE</span>
+            </>
+          )}
+        </button>
+
+        {status === 'sent' && (
+          <div className="flex items-center gap-2 text-xs mono text-[#d4ff3f]">
+            <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+            <span>Packet delivered! I will reply shortly.</span>
+          </div>
+        )}
+
+        {status === 'error' && (
+          <div className="flex items-center gap-2 text-xs mono text-rose-400">
+            <AlertCircle className="w-4 h-4 flex-shrink-0" />
+            <span>Delivery blocked. Please email proxy@mahamudul.me directly.</span>
+          </div>
+        )}
+      </div>
+    </form>
+  )
+}

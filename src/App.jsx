@@ -35,15 +35,17 @@ import {
   Copy,
   Wrench
 } from 'lucide-react'
-import NetworkCanvas from './components/NetworkCanvas'
 import VisitorTelemetry from './components/VisitorTelemetry'
 import NocWarRoom from './components/NocWarRoom'
 import CyberIntroLoader from './components/CyberIntroLoader'
 import CommandPalette from './components/CommandPalette'
 import TopologyModal from './components/TopologyModal'
+import ContactForm from './components/ContactForm'
+import EngineeringNotes from './components/EngineeringNotes'
 import { playKeyClick, playLaserPulse, playTelemetryBeep } from './utils/audio'
 import { downloadJunosConfig, JUNOS_CONFIG_CONTENT } from './utils/junosConfig'
 
+const NetworkCanvas = lazy(() => import('./components/NetworkCanvas'))
 const ToolsPage = lazy(() => import('./pages/ToolsPage'))
 
 // Cyberpunk Matrix Digital Rain Canvas for Terminal Easter Egg
@@ -1000,7 +1002,9 @@ round-trip min/avg/max/stddev = 0.584/0.603/0.628/0.017 ms`
             {/* 3D Clos Fabric Canvas (Like walana.tech) */}
             <div className="absolute inset-0 pointer-events-none">
               <div className="absolute inset-0 z-0 bg-[radial-gradient(ellipse_65%_60%_at_35%_50%,rgba(8,8,10,0.85),rgba(8,8,10,0.25)_65%,transparent)] pointer-events-none"></div>
-              <NetworkCanvas />
+              <Suspense fallback={null}>
+                <NetworkCanvas />
+              </Suspense>
             </div>
 
             <div className="relative z-10 space-y-8 max-w-4xl">
@@ -1247,6 +1251,9 @@ round-trip min/avg/max/stddev = 0.584/0.603/0.628/0.017 ms`
 
             {/* NOC WAR ROOM PRODUCTION INCIDENT LOGS & ARCHIVE */}
             <NocWarRoom />
+
+            {/* ENGINEERING RUNBOOKS & CLI NOTES */}
+            <EngineeringNotes />
           </section>
 
           {/* 05 / JUNIPER JUNOS OS INTERACTIVE DIAGNOSTIC TERMINAL */}
@@ -1616,6 +1623,8 @@ round-trip min/avg/max/stddev = 0.584/0.603/0.628/0.017 ms`
                   <span>PRINT / PDF CV</span>
                 </button>
               </div>
+
+              <ContactForm />
 
               <div className="border-t border-[#1e1e28] pt-6 flex flex-wrap justify-between items-center gap-4 text-xs mono text-[#7c7c8c]">
                 <span>Dhaka, Bangladesh · On-site / Hybrid</span>
