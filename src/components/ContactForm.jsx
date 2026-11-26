@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { Send, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react'
 
-const WEB3FORMS_KEY = import.meta.env.VITE_WEB3FORMS_KEY || ''
+const WEB3FORMS_KEY = import.meta.env.VITE_WEB3FORMS_KEY || '64e06d63-0c67-4b32-9107-0b274c0c82b2'
 
 export default function ContactForm() {
   const [form, setForm] = useState({ name: '', email: '', message: '' })
