@@ -1,6 +1,8 @@
 import React, { useState } from 'react'
 import { Send, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react'
 
+const WEB3FORMS_KEY = import.meta.env.VITE_WEB3FORMS_KEY || ''
+
 export default function ContactForm() {
   const [form, setForm] = useState({ name: '', email: '', message: '' })
   const [status, setStatus] = useState('idle') // 'idle' | 'sending' | 'sent' | 'error'
@@ -13,36 +15,55 @@ export default function ContactForm() {
     setStatus('sending')
     setErrorMsg('')
     const controller = new AbortController()
-    const timeoutId = setTimeout(() => controller.abort(), 10000)
+    const timeoutId = setTimeout(() => controller.abort(), 8000)
 
     try {
-      const res = await fetch('https://formsubmit.co/ajax/contact@mahamudul.me', {
+      // 1. Prefer Web3Forms (Cloudflare-backed, <300ms global latency) if key is configured
+      if (WEB3FORMS_KEY) {
+        const res = await fetch('https://api.web3forms.com/submit', {
+          method: 'POST',
+          signal: controller.signal,
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            access_key: WEB3FORMS_KEY,
+            name: form.name,
+            email: form.email,
+            message: form.message,
+            subject: `Portfolio Inquiry from ${form.name} (mahamudul.me)`
+          })
+        })
+        clearTimeout(timeoutId)
+        const data = await res.json().catch(() => ({}))
+        if (res.ok && data.success) {
+          setStatus('sent')
+          setForm({ name: '', email: '', message: '' })
+          return
+        }
+        throw new Error(data.message || 'Web3Forms delivery failed')
+      }
+
+      // 2. Otherwise try self-hosted Cloudflare Worker endpoint (/api/contact)
+      const workerRes = await fetch('/api/contact', {
         method: 'POST',
         signal: controller.signal,
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json'
-        },
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
           name: form.name,
           email: form.email,
-          message: form.message,
-          _subject: `Portfolio Inquiry from ${form.name} (mahamudul.me)`
+          message: form.message
         })
       })
       clearTimeout(timeoutId)
-      const data = await res.json().catch(() => ({}))
-      if (res.ok && (data.success === 'true' || data.success === true || !data.message)) {
+      if (workerRes.ok) {
         setStatus('sent')
         setForm({ name: '', email: '', message: '' })
-      } else {
-        setStatus('error')
-        setErrorMsg(data.message || 'Form endpoint needs activation or returned an error.')
+        return
       }
+      throw new Error('Add VITE_WEB3FORMS_KEY or deploy /api/contact Worker for instant web dispatch.')
     } catch (err) {
       clearTimeout(timeoutId)
       setStatus('error')
-      setErrorMsg(err.name === 'AbortError' ? 'Request timed out (10s). Adblocker or network may be blocking FormSubmit.' : 'Network/adblocker blocked delivery.')
+      setErrorMsg(err.name === 'AbortError' ? 'Network timeout.' : (err.message || 'Could not reach mail relay.'))
     }
   }
 
@@ -52,7 +73,7 @@ export default function ContactForm() {
         <span className="text-xs mono uppercase tracking-widest text-[#d4ff3f] font-semibold">
           Direct Dispatch // Instant Message
         </span>
-        <span className="text-[10px] mono text-[#7c7c8e]">NO MAIL APP REQUIRED</span>
+        <span className="text-[10px] mono text-[#7c7c8e]">ENCRYPTED WEB RELAY</span>
       </div>
 
       <div className="grid sm:grid-cols-2 gap-3">
@@ -87,7 +108,7 @@ export default function ContactForm() {
         <button
           type="submit"
           disabled={status === 'sending'}
-          className="w-full sm:w-auto justify-center px-6 py-3 rounded-lg bg-[#00f0ff] text-[#08080a] font-bold mono text-xs hover:bg-[#33f3ff] transition-all flex items-center gap-2 disabled:opacity-60"
+          className="w-full sm:w-auto justify-center px-6 py-3 rounded-lg bg-[#00f0ff] text-[#08080a] font-bold mono text-xs hover:bg-[#33f3ff] transition-all flex items-center gap-2 disabled:opacity-60 shadow-[0_0_20px_rgba(0,240,255,0.25)]"
         >
           {status === 'sending' ? (
             <>
@@ -112,7 +133,7 @@ export default function ContactForm() {
         {status === 'error' && (
           <div className="flex flex-wrap items-center gap-2 text-xs mono text-rose-400">
             <AlertCircle className="w-4 h-4 flex-shrink-0" />
-            <span>{errorMsg || 'Delivery blocked.'}</span>
+            <span>{errorMsg}</span>
             <a
               href={`mailto:contact@mahamudul.me?subject=${encodeURIComponent(`Portfolio Inquiry from ${form.name || 'Visitor'}`)}&body=${encodeURIComponent(form.message || '')}`}
               className="underline text-[#d4ff3f] hover:text-white"

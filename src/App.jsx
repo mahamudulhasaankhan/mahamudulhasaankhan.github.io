@@ -807,7 +807,7 @@ round-trip min/avg/max/stddev = 0.584/0.603/0.628/0.017 ms`
   }
 
   return (
-    <div className="relative min-h-screen bg-[#08080a] text-[#f4f4f2] selection:bg-[#d4ff3f] selection:text-[#08080a]">
+    <div className="relative min-h-screen bg-[#08080a] cyber-bg-grid text-[#f4f4f2] selection:bg-[#d4ff3f] selection:text-[#08080a]">
       {/* CYBER MATRIX IDENTITY DECRYPT INTRO LOADER */}
       {showIntro && <CyberIntroLoader onComplete={handleIntroComplete} />}
 
@@ -1218,7 +1218,7 @@ round-trip min/avg/max/stddev = 0.584/0.603/0.628/0.017 ms`
                 <div 
                   key={idx}
                   onClick={() => setSelectedCaseStudy(cs)}
-                  className="p-6 md:p-8 rounded-lg bg-[#0c0c12] border border-[#1e1e28] flex flex-col justify-between hover:border-[#d4ff3f]/60 transition-all group cursor-pointer hover:shadow-[0_6px_28px_rgba(0,0,0,0.45)]"
+                  className="cyber-card p-6 md:p-8 rounded-lg bg-[#0c0c12]/90 backdrop-blur-sm border border-[#1e1e28] flex flex-col justify-between hover:border-[#d4ff3f]/60 group cursor-pointer"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
@@ -1523,7 +1523,7 @@ round-trip min/avg/max/stddev = 0.584/0.603/0.628/0.017 ms`
                 <div 
                   key={t.id}
                   onClick={() => navigateToTools(t.id)}
-                  className="p-5 rounded-xl bg-[#0c0c12] border border-[#1e1e28] hover:border-[#d4ff3f]/60 transition-all cursor-pointer flex flex-col justify-between group hover:shadow-[0_4px_20px_rgba(0,0,0,0.4)]"
+                  className="cyber-card p-5 rounded-xl bg-[#0c0c12]/90 backdrop-blur-sm border border-[#1e1e28] hover:border-[#d4ff3f]/60 cursor-pointer flex flex-col justify-between group"
                 >
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
@@ -1580,8 +1580,12 @@ round-trip min/avg/max/stddev = 0.584/0.603/0.628/0.017 ms`
           <section id="contact" className="space-y-8 scroll-mt-24 pt-8">
             <p className="text-xs mono tracking-widest uppercase text-[#d4ff3f]">08 // Contact</p>
             
-            <div className="p-8 md:p-14 rounded-2xl bg-gradient-to-b from-[#11111a] to-[#08080a] border border-[#232330] space-y-8">
+            <div className="p-6 sm:p-8 md:p-14 rounded-2xl bg-gradient-to-b from-[#11111a] to-[#08080a] border border-[#232330] shadow-[0_20px_60px_rgba(0,0,0,0.6)] space-y-8">
               <div>
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#102016] border border-[#00ff66]/30 text-[11px] mono text-[#00ff66] mb-4">
+                  <span className="w-2 h-2 rounded-full bg-[#00ff66] animate-ping" />
+                  <span>AVAILABLE FOR ARCHITECTURE &amp; CORE-NOC INQUIRIES</span>
+                </div>
                 <h2 className="text-4xl md:text-6xl font-extrabold uppercase tracking-tight">
                   Route your traffic <span className="text-[#d4ff3f]">here.</span>
                 </h2>
