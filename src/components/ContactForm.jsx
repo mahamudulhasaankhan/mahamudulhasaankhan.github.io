@@ -4,13 +4,23 @@ import { Send, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react'
 const WEB3FORMS_KEY = import.meta.env.VITE_WEB3FORMS_KEY || '64e06d63-0c67-4b32-9107-0b274c0c82b2'
 
 export default function ContactForm() {
-  const [form, setForm] = useState({ name: '', email: '', message: '' })
+  const [form, setForm] = useState({ name: '', email: '', message: '', botcheck: '' })
   const [status, setStatus] = useState('idle') // 'idle' | 'sending' | 'sent' | 'error'
   const [errorMsg, setErrorMsg] = useState('')
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    if (form.botcheck) return // Honeypot trap for spam bots
     if (!form.name.trim() || !form.email.trim() || !form.message.trim()) return
+
+    // Client-side 60s cooldown against rapid repeat submissions
+    const lastSent = Number(localStorage.getItem('mahamudul_last_msg_at') || 0)
+    const elapsedSec = Math.floor((Date.now() - lastSent) / 1000)
+    if (lastSent && elapsedSec < 60) {
+      setStatus('error')
+      setErrorMsg(`Rate limit active: please wait ${60 - elapsedSec}s before sending again.`)
+      return
+    }
 
     setStatus('sending')
     setErrorMsg('')
@@ -35,8 +45,9 @@ export default function ContactForm() {
         clearTimeout(timeoutId)
         const data = await res.json().catch(() => ({}))
         if (res.ok && data.success) {
+          localStorage.setItem('mahamudul_last_msg_at', String(Date.now()))
           setStatus('sent')
-          setForm({ name: '', email: '', message: '' })
+          setForm({ name: '', email: '', message: '', botcheck: '' })
           return
         }
         throw new Error(data.message || 'Web3Forms delivery failed')
@@ -75,6 +86,17 @@ export default function ContactForm() {
         </span>
         <span className="text-[10px] mono text-[#7c7c8e]">ENCRYPTED WEB RELAY</span>
       </div>
+
+      {/* Hidden Honeypot Anti-Bot Field */}
+      <input
+        type="checkbox"
+        name="botcheck"
+        checked={Boolean(form.botcheck)}
+        onChange={(e) => setForm({ ...form, botcheck: e.target.checked ? '1' : '' })}
+        className="hidden"
+        tabIndex={-1}
+        autoComplete="off"
+      />
 
       <div className="grid sm:grid-cols-2 gap-3">
         <input
