@@ -22,7 +22,7 @@ const COMMAND_ITEMS = [
   { id: 'tool-config', group: 'NOC Toolbox (11 Engines)', label: 'Multi-Vendor Router Config Generator', keywords: 'config junos cisco mikrotik bgp vlan bfd', type: 'tool', target: 'config' },
 
   { id: 'act-junos', group: 'Quick Actions', label: 'Export Junos Resume (.CONF)', keywords: 'resume cv download junos conf', type: 'action', target: 'download_junos' },
-  { id: 'act-email', group: 'Quick Actions', label: 'Copy Email (proxy@mahamudul.me)', keywords: 'email mail copy contact', type: 'action', target: 'copy_email' }
+  { id: 'act-email', group: 'Quick Actions', label: 'Copy Email (contact@mahamudul.me)', keywords: 'email mail copy contact', type: 'action', target: 'copy_email' }
 ]
 
 export default function CommandPalette({ isOpen, onClose, onNavigateSection, onNavigateTool, onAction }) {

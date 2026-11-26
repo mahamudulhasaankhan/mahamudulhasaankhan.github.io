@@ -11,7 +11,7 @@ export default function ContactForm() {
 
     setStatus('sending')
     try {
-      const res = await fetch('https://formsubmit.co/ajax/proxy@mahamudul.me', {
+      const res = await fetch('https://formsubmit.co/ajax/contact@mahamudul.me', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -101,7 +101,7 @@ export default function ContactForm() {
         {status === 'error' && (
           <div className="flex items-center gap-2 text-xs mono text-rose-400">
             <AlertCircle className="w-4 h-4 flex-shrink-0" />
-            <span>Delivery blocked. Please email proxy@mahamudul.me directly.</span>
+            <span>Delivery blocked. Please email contact@mahamudul.me directly.</span>
           </div>
         )}
       </div>

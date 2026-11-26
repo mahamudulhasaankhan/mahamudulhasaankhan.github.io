@@ -15,7 +15,7 @@ system {
         portfolio "https://mahamudul.me";
         github "https://github.com/mahamudulhasaankhan";
         linkedin "https://linkedin.com/in/md-mahamudul-hassan-khan";
-        email "proxy@mahamudul.me";
+        email "contact@mahamudul.me";
     }
 
     authentication-order [ password radius ];

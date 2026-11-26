@@ -306,7 +306,7 @@ export default function App() {
   const [copiedEmail, setCopiedEmail] = useState(false)
 
   const handleCopyEmail = () => {
-    navigator.clipboard?.writeText('proxy@mahamudul.me')
+    navigator.clipboard?.writeText('contact@mahamudul.me')
     setCopiedEmail(true)
     setTimeout(() => setCopiedEmail(false), 2000)
   }
@@ -1592,11 +1592,11 @@ round-trip min/avg/max/stddev = 0.584/0.603/0.628/0.017 ms`
 
               <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-4 pt-2">
                 <a 
-                  href="mailto:proxy@mahamudul.me?subject=Network%20Engineering%20Inquiry"
+                  href="mailto:contact@mahamudul.me?subject=Network%20Engineering%20Inquiry"
                   className="w-full sm:w-auto justify-center px-6 py-3.5 bg-[#d4ff3f] text-[#08080a] rounded font-bold mono text-xs hover:bg-[#c2f02b] transition-all flex items-center gap-2 shadow-[0_0_20px_rgba(212,255,63,0.3)]"
                 >
                   <Mail className="w-4 h-4" />
-                  <span>EMAIL: PROXY@MAHAMUDUL.ME</span>
+                  <span>EMAIL: CONTACT@MAHAMUDUL.ME</span>
                 </a>
                 <button
                   type="button"
