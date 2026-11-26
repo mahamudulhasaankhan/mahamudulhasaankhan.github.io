@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useRef, Suspense, lazy } from 'react'
 import { 
   Network, 
   Terminal as TerminalIcon, 
@@ -29,16 +29,22 @@ import {
   Zap,
   Volume2,
   VolumeX,
-  FileText
+  FileText,
+  Search,
+  Check,
+  Copy,
+  Wrench
 } from 'lucide-react'
 import NetworkCanvas from './components/NetworkCanvas'
-import NetworkToolbox from './components/NetworkToolbox'
 import VisitorTelemetry from './components/VisitorTelemetry'
 import NocWarRoom from './components/NocWarRoom'
 import CyberIntroLoader from './components/CyberIntroLoader'
-import ToolsPage from './pages/ToolsPage'
+import CommandPalette from './components/CommandPalette'
+import TopologyModal from './components/TopologyModal'
 import { playKeyClick, playLaserPulse, playTelemetryBeep } from './utils/audio'
 import { downloadJunosConfig, JUNOS_CONFIG_CONTENT } from './utils/junosConfig'
+
+const ToolsPage = lazy(() => import('./pages/ToolsPage'))
 
 // Cyberpunk Matrix Digital Rain Canvas for Terminal Easter Egg
 function MatrixRain() {
@@ -292,6 +298,26 @@ export default function App() {
   const [activeSection, setActiveSection] = useState('')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [matrixMode, setMatrixMode] = useState(false)
+  const [cmdOpen, setCmdOpen] = useState(false)
+  const [selectedCaseStudy, setSelectedCaseStudy] = useState(null)
+  const [copiedEmail, setCopiedEmail] = useState(false)
+
+  const handleCopyEmail = () => {
+    navigator.clipboard?.writeText('proxy@mahamudul.me')
+    setCopiedEmail(true)
+    setTimeout(() => setCopiedEmail(false), 2000)
+  }
+
+  useEffect(() => {
+    const handleGlobalKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setCmdOpen(prev => !prev)
+      }
+    }
+    window.addEventListener('keydown', handleGlobalKey)
+    return () => window.removeEventListener('keydown', handleGlobalKey)
+  }, [])
 
   // SPA Route State ('home' | 'tools')
   const [currentPage, setCurrentPage] = useState(() => {
@@ -417,6 +443,7 @@ export default function App() {
   // Cyber Matrix Intro Loader State
   const [showIntro, setShowIntro] = useState(() => {
     if (typeof window !== 'undefined') {
+      if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false
       const params = new URLSearchParams(window.location.search)
       if (params.get('intro') === '1') return true
       return !sessionStorage.getItem('mahamudul_intro_seen')
@@ -763,10 +790,16 @@ round-trip min/avg/max/stddev = 0.584/0.603/0.628/0.017 ms`
   // Dedicated Standalone Tools Page View
   if (currentPage === 'tools') {
     return (
-      <ToolsPage 
-        onBack={() => navigateToHome('')} 
-        initialTab={initialToolTab} 
-      />
+      <Suspense fallback={
+        <div className="min-h-screen bg-[#08080a] flex items-center justify-center mono text-xs text-[#d4ff3f]">
+          INITIALIZING NOC TOOLBOX ENGINES...
+        </div>
+      }>
+        <ToolsPage 
+          onBack={() => navigateToHome('')} 
+          initialTab={initialToolTab} 
+        />
+      </Suspense>
     )
   }
 
@@ -848,7 +881,18 @@ round-trip min/avg/max/stddev = 0.584/0.603/0.628/0.017 ms`
             })}
           </nav>
 
-          <div className="hidden md:flex items-center gap-3">
+          <div className="hidden md:flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setCmdOpen(true)}
+              className="px-2.5 py-1.5 text-xs font-mono rounded border bg-[#111118] text-[#8e8e99] border-[#22222e] hover:text-[#d4ff3f] hover:border-[#d4ff3f]/50 transition-all flex items-center gap-1.5"
+              title="Quick Command Palette (Ctrl+K)"
+            >
+              <Search className="w-3.5 h-3.5" />
+              <span className="hidden lg:inline">CMD</span>
+              <kbd className="text-[10px] px-1 rounded bg-[#1a1a24] text-[#7c7c8e]">⌘K</kbd>
+            </button>
+
             <button
               type="button"
               onClick={toggleSound}
@@ -877,6 +921,14 @@ round-trip min/avg/max/stddev = 0.584/0.603/0.628/0.017 ms`
           <div className="md:hidden flex items-center gap-2">
             <button
               type="button"
+              onClick={() => setCmdOpen(true)}
+              className="p-2 rounded text-xs border text-slate-300 border-[#22222e] bg-[#111118] hover:text-[#d4ff3f]"
+              aria-label="Open quick search"
+            >
+              <Search className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
               onClick={toggleSound}
               className={`p-2 rounded text-xs border ${
                 soundEnabled
@@ -890,6 +942,7 @@ round-trip min/avg/max/stddev = 0.584/0.603/0.628/0.017 ms`
             <button 
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="p-2 text-slate-300 hover:text-white"
+              aria-label="Toggle navigation menu"
             >
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
@@ -913,7 +966,7 @@ round-trip min/avg/max/stddev = 0.584/0.603/0.628/0.017 ms`
                     }
                     setMobileMenuOpen(false)
                   }}
-                  className={`block py-1.5 transition-colors ${
+                  className={`block py-2 transition-colors ${
                     isActive
                       ? 'text-[#d4ff3f] font-bold pl-2 border-l-2 border-[#d4ff3f]'
                       : 'text-slate-300 hover:text-[#d4ff3f]'
@@ -923,13 +976,24 @@ round-trip min/avg/max/stddev = 0.584/0.603/0.628/0.017 ms`
                 </a>
               )
             })}
+            <div className="pt-3 mt-2 border-t border-[#1c1c24] flex items-center gap-2">
+              <a
+                href="https://www.linkedin.com/in/md-mahamudul-hassan-khan/"
+                target="_blank"
+                rel="noreferrer"
+                className="flex-1 py-2.5 text-center font-bold rounded bg-[#d4ff3f] text-[#08080a] flex items-center justify-center gap-1.5"
+              >
+                <span>CONNECT ON LINKEDIN</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </a>
+            </div>
           </div>
         )}
       </header>
 
       {/* MAIN CONTAINER */}
       <div className="px-4 sm:px-6 lg:px-8">
-        <main className="max-w-6xl mx-auto space-y-32 py-12 md:py-20">
+        <main className="max-w-6xl mx-auto space-y-20 md:space-y-32 py-8 md:py-20 pb-24 md:pb-20">
 
           {/* HERO SECTION WITH INTERACTIVE 3D NET3D TOPOLOGY */}
           <section className="relative min-h-[75vh] md:min-h-[85vh] flex flex-col justify-center py-10 md:py-16 overflow-hidden">
@@ -952,17 +1016,17 @@ round-trip min/avg/max/stddev = 0.584/0.603/0.628/0.017 ms`
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-4 pt-4 mono text-xs font-semibold">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-4 pt-4 mono text-xs font-semibold">
                 <a 
                   href="#work"
-                  className="px-6 py-3.5 bg-[#d4ff3f] text-[#08080a] rounded hover:bg-[#c2f02b] transition-all flex items-center gap-2 shadow-[0_0_20px_rgba(212,255,63,0.3)]"
+                  className="w-full sm:w-auto justify-center px-6 py-3.5 bg-[#d4ff3f] text-[#08080a] rounded hover:bg-[#c2f02b] transition-all flex items-center gap-2 shadow-[0_0_20px_rgba(212,255,63,0.3)]"
                 >
                   <span>EXPLORE PRODUCTION WORK</span>
                   <ChevronRight className="w-4 h-4" />
                 </a>
                 <a 
                   href="#terminal"
-                  className="px-6 py-3.5 border border-[#2e2e38] bg-[#101017]/90 backdrop-blur-md text-[#f4f4f2] rounded hover:border-[#d4ff3f] transition-all flex items-center gap-2"
+                  className="w-full sm:w-auto justify-center px-6 py-3.5 border border-[#2e2e38] bg-[#101017]/90 backdrop-blur-md text-[#f4f4f2] rounded hover:border-[#d4ff3f] transition-all flex items-center gap-2"
                 >
                   <TerminalIcon className="w-4 h-4 text-[#d4ff3f]" />
                   <span>LAUNCH DIAGNOSTIC CLI</span>
@@ -970,7 +1034,7 @@ round-trip min/avg/max/stddev = 0.584/0.603/0.628/0.017 ms`
                 <button
                   type="button"
                   onClick={downloadJunosConfig}
-                  className="px-6 py-3.5 border border-[#2e2e38] bg-[#101017]/90 backdrop-blur-md text-[#f4f4f2] rounded hover:border-[#d4ff3f] hover:text-[#d4ff3f] transition-all flex items-center gap-2"
+                  className="w-full sm:w-auto justify-center px-6 py-3.5 border border-[#2e2e38] bg-[#101017]/90 backdrop-blur-md text-[#f4f4f2] rounded hover:border-[#d4ff3f] hover:text-[#d4ff3f] transition-all flex items-center gap-2"
                   title="Export resume as a Junos OS 22.4R2 hierarchical configuration file"
                 >
                   <FileText className="w-4 h-4 text-[#d4ff3f]" />
@@ -1148,10 +1212,16 @@ round-trip min/avg/max/stddev = 0.584/0.603/0.628/0.017 ms`
               {caseStudies.map((cs, idx) => (
                 <div 
                   key={idx}
-                  className="p-6 md:p-8 rounded-lg bg-[#0c0c12] border border-[#1e1e28] flex flex-col justify-between hover:border-[#d4ff3f]/50 transition-all group"
+                  onClick={() => setSelectedCaseStudy(cs)}
+                  className="p-6 md:p-8 rounded-lg bg-[#0c0c12] border border-[#1e1e28] flex flex-col justify-between hover:border-[#d4ff3f]/60 transition-all group cursor-pointer hover:shadow-[0_6px_28px_rgba(0,0,0,0.45)]"
                 >
                   <div>
-                    <span className="mono text-xs text-[#d4ff3f]">{cs.id}</span>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="mono text-xs text-[#d4ff3f]">{cs.id}</span>
+                      <span className="text-[10px] mono px-2 py-0.5 rounded bg-[#14141e] border border-[#252534] text-[#8e8ea4] group-hover:text-[#d4ff3f] group-hover:border-[#d4ff3f]/40 transition-colors">
+                        TOPOLOGY ↗
+                      </span>
+                    </div>
                     <h3 className="text-xl font-bold text-white mt-2 group-hover:text-[#d4ff3f] transition-colors">
                       {cs.title}
                     </h3>
@@ -1502,25 +1572,49 @@ round-trip min/avg/max/stddev = 0.584/0.603/0.628/0.017 ms`
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-4 pt-2">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-4 pt-2">
+                <a 
+                  href="mailto:proxy@mahamudul.me?subject=Network%20Engineering%20Inquiry"
+                  className="w-full sm:w-auto justify-center px-6 py-3.5 bg-[#d4ff3f] text-[#08080a] rounded font-bold mono text-xs hover:bg-[#c2f02b] transition-all flex items-center gap-2 shadow-[0_0_20px_rgba(212,255,63,0.3)]"
+                >
+                  <Mail className="w-4 h-4" />
+                  <span>EMAIL: PROXY@MAHAMUDUL.ME</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={handleCopyEmail}
+                  className="w-full sm:w-auto justify-center px-5 py-3.5 border border-[#2d2d3a] bg-[#101017] text-white rounded font-bold mono text-xs hover:border-[#d4ff3f] hover:text-[#d4ff3f] transition-all flex items-center gap-2"
+                >
+                  {copiedEmail ? <Check className="w-4 h-4 text-[#d4ff3f]" /> : <Copy className="w-4 h-4 text-[#d4ff3f]" />}
+                  <span>{copiedEmail ? 'EMAIL COPIED!' : 'COPY EMAIL'}</span>
+                </button>
                 <a 
                   href="https://www.linkedin.com/in/md-mahamudul-hassan-khan/" 
                   target="_blank" 
                   rel="noreferrer"
-                  className="px-6 py-3.5 bg-[#d4ff3f] text-[#08080a] rounded font-bold mono text-xs hover:bg-[#c2f02b] transition-all flex items-center gap-2 shadow-[0_0_20px_rgba(212,255,63,0.3)]"
+                  className="w-full sm:w-auto justify-center px-6 py-3.5 border border-[#2d2d3a] bg-[#101017] text-white rounded font-bold mono text-xs hover:border-[#d4ff3f] transition-all flex items-center gap-2"
                 >
                   <Linkedin className="w-4 h-4" />
-                  <span>LINKEDIN PROFILE ↗</span>
+                  <span>LINKEDIN ↗</span>
                 </a>
                 <a 
                   href="https://github.com/mahamudulhasaankhan" 
                   target="_blank" 
                   rel="noreferrer"
-                  className="px-6 py-3.5 border border-[#2d2d3a] bg-[#101017] text-white rounded font-bold mono text-xs hover:border-[#d4ff3f] transition-all flex items-center gap-2"
+                  className="w-full sm:w-auto justify-center px-6 py-3.5 border border-[#2d2d3a] bg-[#101017] text-white rounded font-bold mono text-xs hover:border-[#d4ff3f] transition-all flex items-center gap-2"
                 >
                   <Github className="w-4 h-4" />
-                  <span>GITHUB REPOSITORIES ↗</span>
+                  <span>GITHUB ↗</span>
                 </a>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="w-full sm:w-auto justify-center px-5 py-3.5 border border-[#2d2d3a] bg-[#101017] text-[#c8c8d8] rounded font-bold mono text-xs hover:border-[#00f0ff] hover:text-[#00f0ff] transition-all flex items-center gap-2"
+                  title="Save or print a clean PDF copy of this portfolio"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>PRINT / PDF CV</span>
+                </button>
               </div>
 
               <div className="border-t border-[#1e1e28] pt-6 flex flex-wrap justify-between items-center gap-4 text-xs mono text-[#7c7c8c]">
@@ -1547,6 +1641,62 @@ round-trip min/avg/max/stddev = 0.584/0.603/0.628/0.017 ms`
           </div>
         </footer>
       </div>
+
+      {/* MOBILE-ONLY THUMB QUICK DOCK */}
+      <nav
+        aria-label="Mobile quick navigation"
+        className="md:hidden fixed bottom-3 left-3 right-3 z-40 rounded-xl bg-[#0e0e14]/95 backdrop-blur-md border border-[#262634] shadow-[0_10px_35px_rgba(0,0,0,0.85)] px-2 py-1.5 flex items-center justify-around text-[10px] mono"
+      >
+        <a href="#work" className="flex flex-col items-center gap-0.5 px-2 py-1 text-[#b0b0c2] hover:text-[#d4ff3f]">
+          <Layers className="w-4 h-4 text-[#d4ff3f]" />
+          <span>Work</span>
+        </a>
+        <a href="#terminal" className="flex flex-col items-center gap-0.5 px-2 py-1 text-[#b0b0c2] hover:text-[#d4ff3f]">
+          <TerminalIcon className="w-4 h-4 text-[#d4ff3f]" />
+          <span>CLI</span>
+        </a>
+        <button
+          type="button"
+          onClick={() => navigateToTools('dns')}
+          className="flex flex-col items-center gap-0.5 px-2 py-1 text-[#b0b0c2] hover:text-[#00f0ff]"
+        >
+          <Wrench className="w-4 h-4 text-[#00f0ff]" />
+          <span>Tools</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setCmdOpen(true)}
+          className="flex flex-col items-center gap-0.5 px-2 py-1 text-[#b0b0c2] hover:text-[#d4ff3f]"
+        >
+          <Search className="w-4 h-4 text-[#d4ff3f]" />
+          <span>Jump</span>
+        </button>
+        <a href="#contact" className="flex flex-col items-center gap-0.5 px-2 py-1 text-[#b0b0c2] hover:text-[#d4ff3f]">
+          <Mail className="w-4 h-4 text-[#d4ff3f]" />
+          <span>Contact</span>
+        </a>
+      </nav>
+
+      {/* COMMAND PALETTE (Ctrl+K / Search) */}
+      <CommandPalette
+        isOpen={cmdOpen}
+        onClose={() => setCmdOpen(false)}
+        onNavigateSection={(sec) => {
+          setActiveSection(sec)
+          document.getElementById(sec)?.scrollIntoView({ behavior: 'smooth' })
+        }}
+        onNavigateTool={(tab) => navigateToTools(tab)}
+        onAction={(action) => {
+          if (action === 'download_junos') downloadJunosConfig()
+          if (action === 'copy_email') handleCopyEmail()
+        }}
+      />
+
+      {/* INTERACTIVE ARCHITECTURE TOPOLOGY MODAL */}
+      <TopologyModal
+        study={selectedCaseStudy}
+        onClose={() => setSelectedCaseStudy(null)}
+      />
     </div>
   )
 }

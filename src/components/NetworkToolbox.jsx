@@ -976,8 +976,38 @@ export default function NetworkToolbox({ isStandalone = false, onBack, initialTa
           </p>
         </div>
 
-        {/* Expanded Network & Telecom Engineering Tab Navigation */}
-        <div className="flex items-center gap-1.5 p-1 rounded-lg bg-[#0e0e14] border border-[#20202a] self-start sm:self-auto overflow-x-auto max-w-full">
+        {/* Mobile Quick Tool Selector Dropdown (Easier discovery of all 10 engines on small screens) */}
+        <div className="sm:hidden w-full">
+          <label htmlFor="mobile-tool-select" className="block text-[10px] mono uppercase text-[#7c7c8e] mb-1.5">
+            Select Diagnostic Engine (10 Available)
+          </label>
+          <select
+            id="mobile-tool-select"
+            value={activeTab}
+            onChange={(e) => {
+              const val = e.target.value
+              handleTabSwitch(val)
+              if (val === 'latency' && Object.keys(latencyResults).length === 0) measureLatency()
+              if (val === 'bgp' && !bgpData) handleBgpLookup()
+              if (val === 'mac' && !macResult) handleLookupMac()
+            }}
+            className="w-full px-3.5 py-2.5 rounded-lg bg-[#0e0e14] border border-[#2a2a38] text-xs mono text-[#d4ff3f] font-semibold focus:outline-none focus:border-[#d4ff3f]"
+          >
+            <option value="dns">01 // Live DNS & Security Resolver</option>
+            <option value="latency">02 // Global PoP Latency Profiler</option>
+            <option value="bgp">03 // BGP & ASN Route Inspector</option>
+            <option value="fiber">04 // Fiber Optical dBm Budget</option>
+            <option value="otdr">05 // Optical OTDR Trace & Fault Locator</option>
+            <option value="mac">06 // MAC OUI Hardware Vendor</option>
+            <option value="superlogout">07 // Emergency Session Kill Switch</option>
+            <option value="subnet">08 // IPv4 CIDR Subnet Calculator</option>
+            <option value="breach">09 // Zero-Leak Privacy & Breach Audit</option>
+            <option value="bandwidth">10 // Wire Transfer & Link Saturation</option>
+          </select>
+        </div>
+
+        {/* Expanded Network & Telecom Engineering Tab Navigation (Tablet & PC) */}
+        <div className="hidden sm:flex items-center gap-1.5 p-1 rounded-lg bg-[#0e0e14] border border-[#20202a] self-start sm:self-auto overflow-x-auto max-w-full">
           <button
             onClick={() => handleTabSwitch('dns')}
             className={`px-3 py-1.5 rounded text-xs mono uppercase transition-all flex items-center gap-1.5 whitespace-nowrap ${

@@ -183,11 +183,21 @@ export default function CyberIntroLoader({ onComplete }) {
       </div>
 
       {/* Bottom Skip Indicator */}
-      <div className="absolute bottom-8 flex items-center gap-2 text-[10px] mono text-[#606075] uppercase tracking-widest">
-        <span>CLICK ANYWHERE OR PRESS</span>
-        <kbd className="px-1.5 py-0.5 rounded bg-[#161620] border border-[#2a2a3a] text-slate-300">ESC</kbd>
-        <span>TO SKIP</span>
-      </div>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation()
+          handleSkip()
+        }}
+        className="absolute bottom-8 px-3.5 py-1.5 rounded-full bg-[#12121a]/90 border border-[#2a2a3a] flex items-center gap-2 text-[10px] mono text-[#8e8ea4] hover:text-[#d4ff3f] hover:border-[#d4ff3f]/50 uppercase tracking-widest transition-colors"
+      >
+        <span className="sm:hidden">TAP ANYWHERE TO SKIP</span>
+        <span className="hidden sm:inline-flex items-center gap-2">
+          <span>CLICK ANYWHERE OR PRESS</span>
+          <kbd className="px-1.5 py-0.5 rounded bg-[#161620] border border-[#2a2a3a] text-slate-300">ESC</kbd>
+          <span>TO SKIP</span>
+        </span>
+      </button>
     </div>
   )
 }

@@ -21,7 +21,9 @@ export default function NetworkCanvas() {
       return
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    const isMobile = window.innerWidth < 768
+    const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2))
 
     const LIME = 0xd4ff3f
     const BG = 0x08080a
@@ -302,14 +304,38 @@ export default function NetworkCanvas() {
 
     const clock = new THREE.Clock()
     let reqId
+    let isVisible = true
+    let isTabActive = !document.hidden
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        isVisible = entry.isIntersecting
+        if (isVisible && isTabActive) clock.getDelta()
+      },
+      { threshold: 0.05 }
+    )
+    observer.observe(canvas)
+
+    const handleVisibilityChange = () => {
+      isTabActive = !document.hidden
+      if (isTabActive) clock.getDelta()
+    }
+    document.addEventListener('visibilitychange', handleVisibilityChange)
 
     const animate = () => {
       reqId = requestAnimationFrame(animate)
+
+      if (!isVisible || !isTabActive) return
 
       // Check if user changed topology mode
       if (topologyRef.current !== activeType) {
         activeType = topologyRef.current
         buildTopology(activeType)
+      }
+
+      if (prefersReducedMotion) {
+        renderer.render(scene, camera)
+        return
       }
 
       const dt = Math.min(clock.getDelta(), 0.05)
@@ -361,6 +387,8 @@ export default function NetworkCanvas() {
 
     return () => {
       cancelAnimationFrame(reqId)
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
       window.removeEventListener('pointermove', handlePointerMove)
       window.removeEventListener('resize', resize)
       window.removeEventListener('network-burst', handleNetworkBurst)
