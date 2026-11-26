@@ -53,23 +53,40 @@ export default function VisitorTelemetry() {
     }
   }, [])
 
-  // 2. Discover Client ISP & ASN
+  // 2. Discover Client ISP & ASN (Prefer Cloudflare Edge Worker /api/telemetry if deployed, fallback to ipwho.is)
   useEffect(() => {
     let isMounted = true
-    fetch('https://ipwho.is/')
-      .then(res => res.json())
+    fetch('/api/telemetry')
+      .then(res => (res.ok ? res.json() : Promise.reject()))
       .then(data => {
-        if (isMounted && data.success) {
+        if (isMounted && data.asn) {
           setTelemetry(prev => ({
             ...prev,
-            isp: data.connection?.isp || data.isp || 'Enterprise Transit',
-            asn: data.connection?.asn ? `AS${data.connection.asn}` : 'AS138378',
-            city: data.city || 'Dhaka',
-            country: data.country_code || 'BD'
+            isp: data.isp || prev.isp,
+            asn: data.asn,
+            city: data.city ? `${data.city}${data.colo ? ` (${data.colo})` : ''}` : prev.city,
+            country: data.country || prev.country
           }))
+          return true
         }
+        return Promise.reject()
       })
-      .catch(() => {})
+      .catch(() => {
+        fetch('https://ipwho.is/')
+          .then(res => res.json())
+          .then(data => {
+            if (isMounted && data.success) {
+              setTelemetry(prev => ({
+                ...prev,
+                isp: data.connection?.isp || data.isp || 'Enterprise Transit',
+                asn: data.connection?.asn ? `AS${data.connection.asn}` : 'AS138378',
+                city: data.city || 'Dhaka',
+                country: data.country_code || 'BD'
+              }))
+            }
+          })
+          .catch(() => {})
+      })
     return () => { isMounted = false }
   }, [])
 

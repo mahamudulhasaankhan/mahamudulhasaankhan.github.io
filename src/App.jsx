@@ -42,6 +42,7 @@ import CommandPalette from './components/CommandPalette'
 import TopologyModal from './components/TopologyModal'
 import ContactForm from './components/ContactForm'
 import EngineeringNotes from './components/EngineeringNotes'
+import BgpFailoverLab from './components/BgpFailoverLab'
 import { playKeyClick, playLaserPulse, playTelemetryBeep } from './utils/audio'
 import { downloadJunosConfig, JUNOS_CONFIG_CONTENT } from './utils/junosConfig'
 
@@ -1251,6 +1252,9 @@ round-trip min/avg/max/stddev = 0.584/0.603/0.628/0.017 ms`
 
             {/* NOC WAR ROOM PRODUCTION INCIDENT LOGS & ARCHIVE */}
             <NocWarRoom />
+
+            {/* INTERACTIVE DWDM FIBER-CUT & BGP FAILOVER LAB */}
+            <BgpFailoverLab />
 
             {/* ENGINEERING RUNBOOKS & CLI NOTES */}
             <EngineeringNotes />

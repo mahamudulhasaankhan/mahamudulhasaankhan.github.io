@@ -687,28 +687,64 @@ export default function NetworkToolbox({ isStandalone = false, onBack, initialTa
     setTestingLatency(false)
   }
 
-  // --- 7. BGP LOOKING GLASS & ASN PATH INSPECTOR ---
+  // --- 7. BGP LOOKING GLASS & ASN PATH INSPECTOR (ipwho.is + RIPEstat Live) ---
   const [bgpTarget, setBgpTarget] = useState('103.250.64.1')
   const [bgpData, setBgpData] = useState(null)
+  const [ripeStats, setRipeStats] = useState(null)
   const [bgpLoading, setBgpLoading] = useState(false)
   const [bgpError, setBgpError] = useState(null)
 
-  const handleBgpLookup = async (e) => {
+  const handleBgpLookup = async (e, overrideTarget) => {
     if (e) e.preventDefault()
-    if (!bgpTarget) return
+    const raw = (overrideTarget ?? bgpTarget).trim().replace(/^https?:\/\//, '').split('/')[0]
+    if (!raw) return
 
     setBgpLoading(true)
     setBgpError(null)
     setBgpData(null)
+    setRipeStats(null)
 
     try {
-      const clean = bgpTarget.trim().replace(/^https?:\/\//, '').split('/')[0]
-      const res = await fetch(`https://ipwho.is/${clean}`)
-      const data = await res.json()
-      if (data.success === false) {
-        setBgpError(data.message || 'BGP route lookup failed for this host')
-      } else {
+      const isAsn = /^(AS)?\d+$/i.test(raw)
+      let asnNum = isAsn ? raw.toUpperCase().replace(/^AS/, '') : null
+
+      if (!isAsn) {
+        const res = await fetch(`https://ipwho.is/${raw}`)
+        const data = await res.json()
+        if (data.success === false) {
+          setBgpError(data.message || 'BGP route lookup failed for this host')
+          setBgpLoading(false)
+          return
+        }
         setBgpData(data)
+        if (data.connection?.asn) asnNum = String(data.connection.asn)
+      } else {
+        setBgpData({
+          ip: `AS${asnNum}`,
+          city: 'Global Routing Table',
+          country: 'RIPEstat Live',
+          connection: { asn: asnNum, org: `Autonomous System AS${asnNum}`, route: 'Direct ASN Looking Glass' }
+        })
+      }
+
+      if (asnNum) {
+        const [prefRes, neighRes] = await Promise.all([
+          fetch(`https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS${asnNum}`).then(r => r.json()).catch(() => null),
+          fetch(`https://stat.ripe.net/data/asn-neighbours/data.json?resource=AS${asnNum}`).then(r => r.json()).catch(() => null)
+        ])
+        const prefixes = prefRes?.data?.prefixes?.map(p => p.prefix) || []
+        const neighbours = neighRes?.data?.neighbours || []
+        const upstreams = neighbours.filter(n => n.type === 'left').length
+        const downstreams = neighbours.filter(n => n.type === 'right').length
+
+        setRipeStats({
+          asn: `AS${asnNum}`,
+          prefixCount: prefixes.length,
+          samplePrefixes: prefixes.slice(0, 8),
+          upstreams,
+          downstreams,
+          totalPeers: neighbours.length
+        })
       }
     } catch (err) {
       setBgpError('Network error while querying global BGP routing tables.')
@@ -2029,6 +2065,7 @@ export default function NetworkToolbox({ isStandalone = false, onBack, initialTa
             <div className="flex flex-wrap items-center gap-2 text-xs mono text-[#7c7c8c]">
               <span>Quick Target:</span>
               {[
+                { label: 'AS138378 (Amber IT)', target: 'AS138378' },
                 { label: '103.250.64.1 (Amber IT Core)', target: '103.250.64.1' },
                 { label: '8.8.8.8 (Google BGP)', target: '8.8.8.8' },
                 { label: '1.1.1.1 (Cloudflare)', target: '1.1.1.1' },
@@ -2039,7 +2076,7 @@ export default function NetworkToolbox({ isStandalone = false, onBack, initialTa
                   type="button"
                   onClick={() => {
                     setBgpTarget(t.target)
-                    setTimeout(() => handleBgpLookup(), 50)
+                    handleBgpLookup(null, t.target)
                   }}
                   className="px-2 py-0.5 rounded bg-[#161622] hover:bg-[#202030] text-[#a0a0b8] hover:text-[#d4ff3f] border border-[#252538] transition-colors"
                 >
@@ -2056,24 +2093,53 @@ export default function NetworkToolbox({ isStandalone = false, onBack, initialTa
           )}
 
           {bgpData && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 pt-4 border-t border-[#1c1c24]">
-              <div className="p-4 rounded bg-[#0e0e14] border border-[#1f1f2c]">
-                <div className="text-[10px] mono uppercase text-[#737385]">Origin Autonomous System (ASN)</div>
-                <div className="text-lg font-bold mono text-[#d4ff3f] mt-1">AS{bgpData.connection?.asn || '58715'}</div>
-                <div className="text-xs text-white mono font-semibold">{bgpData.connection?.org || bgpData.connection?.isp || 'Amber IT Limited'}</div>
+            <div className="space-y-4 pt-4 border-t border-[#1c1c24]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                <div className="p-4 rounded bg-[#0e0e14] border border-[#1f1f2c]">
+                  <div className="text-[10px] mono uppercase text-[#737385]">Origin Autonomous System (ASN)</div>
+                  <div className="text-lg font-bold mono text-[#d4ff3f] mt-1">AS{bgpData.connection?.asn || '58715'}</div>
+                  <div className="text-xs text-white mono font-semibold">{bgpData.connection?.org || bgpData.connection?.isp || 'Amber IT Limited'}</div>
+                </div>
+
+                <div className="p-4 rounded bg-[#0e0e14] border border-[#1f1f2c]">
+                  <div className="text-[10px] mono uppercase text-[#737385]">BGP Route Prefix / IP</div>
+                  <div className="text-lg font-bold mono text-[#00f0ff] mt-1">{bgpData.ip}</div>
+                  <div className="text-xs text-[#8e8e9e] mono">{bgpData.connection?.route || 'BGP Carrier Route Announced'}</div>
+                </div>
+
+                <div className="p-4 rounded bg-[#0e0e14] border border-[#1f1f2c]">
+                  <div className="text-[10px] mono uppercase text-[#737385]">Routing Location / Peering</div>
+                  <div className="text-lg font-bold mono text-white mt-1">{bgpData.city || 'Dhaka'}, {bgpData.country || 'Bangladesh'}</div>
+                  <div className="text-xs text-[#8e8e9e] mono">{bgpData.timezone?.id || 'Asia/Dhaka'} (Local IX / BDIX)</div>
+                </div>
               </div>
 
-              <div className="p-4 rounded bg-[#0e0e14] border border-[#1f1f2c]">
-                <div className="text-[10px] mono uppercase text-[#737385]">BGP Route Prefix / IP</div>
-                <div className="text-lg font-bold mono text-[#00f0ff] mt-1">{bgpData.ip}</div>
-                <div className="text-xs text-[#8e8e9e] mono">{bgpData.connection?.route || 'BGP Carrier Route Announced'}</div>
-              </div>
-
-              <div className="p-4 rounded bg-[#0e0e14] border border-[#1f1f2c]">
-                <div className="text-[10px] mono uppercase text-[#737385]">Routing Location / Peering</div>
-                <div className="text-lg font-bold mono text-white mt-1">{bgpData.city || 'Dhaka'}, {bgpData.country || 'Bangladesh'}</div>
-                <div className="text-xs text-[#8e8e9e] mono">{bgpData.timezone?.id || 'Asia/Dhaka'} (Local IX / BDIX)</div>
-              </div>
+              {ripeStats && (
+                <div className="p-4 rounded-lg bg-[#09090e] border border-[#1f1f2d] space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs mono">
+                    <span className="text-[#d4ff3f] font-bold">
+                      RIPESTAT LIVE LOOKING GLASS ({ripeStats.asn})
+                    </span>
+                    <span className="text-[#8e8ea4]">
+                      Announced Prefixes: <strong className="text-white">{ripeStats.prefixCount}</strong> · Upstreams: <strong className="text-[#00f0ff]">{ripeStats.upstreams}</strong> · Downstreams: <strong className="text-[#d4ff3f]">{ripeStats.downstreams}</strong>
+                    </span>
+                  </div>
+                  {ripeStats.samplePrefixes.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {ripeStats.samplePrefixes.map((pref) => (
+                        <span key={pref} className="px-2 py-0.5 rounded bg-[#14141e] border border-[#242434] text-[11px] mono text-[#c8c8dc]">
+                          {pref}
+                        </span>
+                      ))}
+                      {ripeStats.prefixCount > 8 && (
+                        <span className="px-2 py-0.5 text-[11px] mono text-[#7c7c8e]">
+                          +{ripeStats.prefixCount - 8} more prefixes
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>
