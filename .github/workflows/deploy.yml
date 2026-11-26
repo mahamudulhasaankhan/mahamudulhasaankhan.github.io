@@ -35,6 +35,8 @@ jobs:
         run: npm test
 
       - name: Build project
+        env:
+          VITE_WEB3FORMS_KEY: ${{ secrets.VITE_WEB3FORMS_KEY }}
         run: npm run build
 
       - name: Setup Pages
